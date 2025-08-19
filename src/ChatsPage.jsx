@@ -8,11 +8,24 @@ import React, {
 } from "react";
 import PubNub from "pubnub";
 import { PubNubProvider } from "pubnub-react";
-import { Chat, ChannelList } from "@pubnub/react-chat-components"; // ← no MessageList import
+import { Chat, ChannelList } from "@pubnub/react-chat-components"; // no MessageList import
 
 const DEFAULT_CHANNEL = "General";
 
-/* ---------- Simple composer (unchanged) ---------- */
+/* --------------------------------------------
+   Helpers
+--------------------------------------------- */
+const getInitials = (name = "") => {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "";
+  const first = parts[0][0] || "";
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
+  return (first + last).toUpperCase();
+};
+
+/* --------------------------------------------
+   Composer (unchanged behavior)
+--------------------------------------------- */
 function Composer({ onSend }) {
   const [text, setText] = useState("");
   return (
@@ -39,15 +52,17 @@ function Composer({ onSend }) {
   );
 }
 
-/* ---------- Manual message list that shows strings or {text} ---------- */
+/* --------------------------------------------
+   Manual message list (strings or {text})
+--------------------------------------------- */
 function ManualMessageList({ pubnub, channel, myId, myName }) {
   const [items, setItems] = useState([]); // {tt, publisher, text}
   const scrollerRef = useRef(null);
 
-  // map uuid -> display name (starts with "me")
+  // map uuid -> display name (seed with self)
   const [names, setNames] = useState(() => new Map([[myId, myName || myId]]));
 
-  // helper: extract display text from any message payload
+  // extract display text from any message payload
   const pluckText = (msg) =>
     typeof msg === "string"
       ? msg
@@ -99,7 +114,7 @@ function ManualMessageList({ pubnub, channel, myId, myName }) {
     return () => pubnub.removeListener(listener);
   }, [pubnub, channel]);
 
-  // lazy name resolver for other publishers (best-effort)
+  // lazy name resolver for other publishers
   const resolveName = useCallback(
     async (uuid) => {
       if (!uuid || names.has(uuid)) return;
@@ -119,7 +134,7 @@ function ManualMessageList({ pubnub, channel, myId, myName }) {
     [names, pubnub]
   );
 
-  // whenever items change, make sure we know everyone’s name & scroll to bottom
+  // whenever items change: resolve names & scroll to bottom
   useEffect(() => {
     items.forEach((it) => resolveName(it.publisher));
     const el = scrollerRef.current;
@@ -151,8 +166,10 @@ function ManualMessageList({ pubnub, channel, myId, myName }) {
               </div>
               <div className="pn-msg__bubble">
                 <div className="pn-msg__text">{m.text}</div>
-                {/* optional timestamp/meta slot */}
-                {/* <div className="pn-msg__meta">{new Date(Number(m.tt)/10000).toLocaleTimeString()}</div> */}
+                {/* Optional meta */}
+                {/* <div className="pn-msg__meta">
+                  {new Date(Number(m.tt) / 10000).toLocaleTimeString()}
+                </div> */}
               </div>
             </div>
           );
@@ -162,38 +179,92 @@ function ManualMessageList({ pubnub, channel, myId, myName }) {
   );
 }
 
-/* ---------- Members panel (unchanged) ---------- */
+/* --------------------------------------------
+   Members panel (names + initials for avatar dot)
+--------------------------------------------- */
 function MembersPanel({ pubnub, channel }) {
-  const [items, setItems] = useState([]);
+  const [ids, setIds] = useState([]); // UUIDs
+  const [names, setNames] = useState(new Map()); // uuid -> display name
   const [loading, setLoading] = useState(true);
   const objects = pubnub.objects || pubnub;
 
   useEffect(() => {
     let cancelled = false;
+
     async function load() {
       setLoading(true);
       try {
         if (typeof objects.getChannelMembers !== "function") {
-          if (!cancelled) setItems([]);
+          if (!cancelled) {
+            setIds([]);
+            setNames(new Map());
+          }
           return;
         }
-        const res = await objects.getChannelMembers({ channel, limit: 100 });
-        const arr = Array.isArray(res?.data) ? res.data : [];
-        const mapped = arr
-          .map((m) =>
-            m?.uuid && (m.uuid.id || typeof m.uuid === "string")
-              ? m.uuid.id || m.uuid
-              : m?.user?.id || m?.id || m?.uuid
-          )
-          .filter(Boolean);
-        if (!cancelled) setItems(mapped);
+
+        const res = await objects
+          .getChannelMembers({
+            channel,
+            limit: 100,
+            include: { uuidFields: true }, // best-effort (ignored by some SDK versions)
+          })
+          .catch(() => null);
+
+        const raw = Array.isArray(res?.data) ? res.data : [];
+        const base = raw
+          .map((m) => {
+            // normalize different shapes
+            const u =
+              typeof m?.uuid === "string"
+                ? { id: m.uuid }
+                : m?.uuid?.id
+                ? { id: m.uuid.id, name: m.uuid.name }
+                : m?.user?.id
+                ? { id: m.user.id, name: m.user.name }
+                : { id: m?.id || m?.uuid };
+            return u;
+          })
+          .filter((u) => u.id);
+
+        if (cancelled) return;
+
+        setIds(base.map((u) => u.id));
+        // seed names we already have
+        setNames(
+          new Map(base.filter((u) => u.name).map((u) => [u.id, u.name]))
+        );
+
+        // resolve missing names one-by-one if supported
+        const missing = base.filter((u) => !u.name).map((u) => u.id);
+        if (missing.length && typeof objects.getUUIDMetadata === "function") {
+          for (const uuid of missing) {
+            if (cancelled) break;
+            try {
+              const r = await objects.getUUIDMetadata({ uuid });
+              const nm = r?.data?.name;
+              if (nm && !cancelled) {
+                setNames((prev) => {
+                  const next = new Map(prev);
+                  next.set(uuid, nm);
+                  return next;
+                });
+              }
+            } catch {
+              /* silent – show uuid if no name */
+            }
+          }
+        }
       } catch (e) {
         console.warn("MembersPanel load error (non-fatal):", e);
-        if (!cancelled) setItems([]);
+        if (!cancelled) {
+          setIds([]);
+          setNames(new Map());
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
+
     load();
     return () => {
       cancelled = true;
@@ -201,23 +272,30 @@ function MembersPanel({ pubnub, channel }) {
   }, [objects, channel, pubnub]);
 
   if (loading) return <div style={{ padding: 12 }}>Loading…</div>;
-  if (!items.length)
+  if (!ids.length)
     return <div style={{ padding: 12, color: "#6b7280" }}>No members</div>;
 
   return (
     <ul style={{ listStyle: "none", padding: 12, margin: 0 }}>
-      {items.map((id) => (
-        <li
-          key={id}
-          style={{ padding: "6px 0", borderBottom: "1px solid #eee" }}
-        >
-          {id}
-        </li>
-      ))}
+      {ids.map((uuid) => {
+        const label = names.get(uuid) || uuid;
+        return (
+          <li
+            key={uuid}
+            className="member-item"
+            data-initials={getInitials(label)}
+          >
+            <span className="member-name">{label}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
+/* --------------------------------------------
+   Main page
+--------------------------------------------- */
 export default function ChatsPage({ user }) {
   const [channel, setChannel] = useState(DEFAULT_CHANNEL);
   const didInit = useRef(false);
@@ -288,7 +366,7 @@ export default function ChatsPage({ user }) {
     await ensureMembership(id);
   }
 
-  // keep publishing plain strings, as you changed
+  // publish plain strings (unchanged rule)
   const handleSend = useCallback(
     async (text) => {
       const trimmed = (text ?? "").trim();
@@ -296,7 +374,7 @@ export default function ChatsPage({ user }) {
       try {
         const res = await pubnub.publish({
           channel,
-          message: trimmed, // ← string
+          message: trimmed, // string payload
           storeInHistory: true,
         });
         console.log("[Publish] ok:", res);
@@ -326,8 +404,6 @@ export default function ChatsPage({ user }) {
         {/* MIDDLE: Chat */}
         <div className="chat-column">
           <div className="topbar"># {channel}</div>
-
-          {/* We keep <Chat> for consistency, but render our own list */}
           <Chat
             key={channel}
             channel={channel}
@@ -340,7 +416,6 @@ export default function ChatsPage({ user }) {
               myId={pubnub.getUUID()}
               myName={user.name || user.id}
             />
-
             <div className="chat-input">
               <Composer onSend={handleSend} />
             </div>
