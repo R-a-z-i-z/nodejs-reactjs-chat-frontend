@@ -1,0 +1,295 @@
+/* ---------- Chat layout (ChannelList | Chat | Members) ---------- */
+
+/* 3-column shell: left channels | middle chat | right members */
+.chat-shell[data-chat-ui="custom"] {
+  height: 100vh;
+  width: 100vw;
+  display: grid;
+  grid-template-columns: 260px 1fr 280px;
+  background: #f5f6fa;
+  color: #111;
+}
+
+/* LEFT: ChannelList */
+[data-chat-ui="custom"] .sidebar-left {
+  background: #fff;
+  border-right: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* MIDDLE: Chat column */
+[data-chat-ui="custom"] .chat-column {
+  background: #f5f6fa;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ensure RCC fills the column cleanly */
+[data-chat-ui="custom"] .chat-column > .pn-chat {
+  flex: 1;
+  min-height: 0; /* allow the message list to scroll */
+  display: flex;
+  flex-direction: column;
+}
+[data-chat-ui="custom"] .pn-message-list {
+  flex: 1;
+  min-height: 0;
+}
+
+/* RIGHT: Members panel */
+[data-chat-ui="custom"] .chat-sidebar {
+  background: #fff;
+  border-left: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Headers */
+[data-chat-ui="custom"] .topbar {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  font-weight: 700;
+}
+
+/* Scroll areas under headers */
+[data-chat-ui="custom"] .sidebar-body {
+  height: calc(100vh - 56px);
+  overflow: auto;
+  background: #fff;
+}
+
+/* Input strip under MessageList */
+[data-chat-ui="custom"] .chat-input {
+  background: #fff;
+  border-top: 1px solid #e5e7eb;
+  padding: 8px 12px;
+}
+
+/* Optional: nicer scrollbars */
+[data-chat-ui="custom"] .sidebar-left,
+[data-chat-ui="custom"] .chat-sidebar,
+[data-chat-ui="custom"] .sidebar-body {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+[data-chat-ui="custom"] .sidebar-left::-webkit-scrollbar,
+[data-chat-ui="custom"] .chat-sidebar::-webkit-scrollbar,
+[data-chat-ui="custom"] .sidebar-body::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+[data-chat-ui="custom"] .sidebar-left::-webkit-scrollbar-thumb,
+[data-chat-ui="custom"] .chat-sidebar::-webkit-scrollbar-thumb,
+[data-chat-ui="custom"] .sidebar-body::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+/* Small screens: hide the right members panel */
+@media (max-width: 900px) {
+  .chat-shell[data-chat-ui="custom"] {
+    grid-template-columns: 220px 1fr;
+  }
+  [data-chat-ui="custom"] .chat-sidebar {
+    display: none;
+  }
+}
+
+/* =================================================================
+   Front-screen (Auth) styles — dark background + orange button
+   Scope to data-auth-ui="front" so they never clash with chat UI
+   (Left as-is per your “do not change front UI” rule)
+   ================================================================= */
+
+.auth-shell[data-auth-ui="front"] {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #2b2f3a; /* dark slate */
+  color: #fff;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Card */
+[data-auth-ui="front"] .auth-card {
+  width: min(92vw, 520px);
+  background: #353a48; /* dark card */
+  border: 1px solid #404656;
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+  padding: 32px 28px;
+}
+
+/* Title + subtitle */
+[data-auth-ui="front"] .auth-title {
+  margin: 0 0 4px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+[data-auth-ui="front"] .auth-title .wave {
+  margin-left: 4px;
+}
+[data-auth-ui="front"] .auth-sub {
+  margin: 0 0 20px;
+  color: #cbd5e1; /* slate-300 */
+  font-size: 14px;
+}
+
+/* Form */
+[data-auth-ui="front"] .auth-form {
+  display: grid;
+  gap: 10px;
+}
+[data-auth-ui="front"] .auth-label {
+  font-size: 12px;
+  color: #a8b3c7;
+}
+
+/* Input */
+[data-auth-ui="front"] .auth-input {
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid #475569; /* slate-600 */
+  background: #3d4352;
+  color: #e5e7eb;
+  outline: none;
+  padding: 0 12px;
+}
+[data-auth-ui="front"] .auth-input::placeholder {
+  color: #9aa4b2;
+}
+[data-auth-ui="front"] .auth-input:focus {
+  border-color: #f97316; /* orange-500 */
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.25);
+}
+
+/* Primary button (orange) */
+[data-auth-ui="front"] .btn-primary {
+  height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: #f97316; /* orange-500 */
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 6px;
+  transition: transform 0.08s ease, filter 0.2s ease;
+}
+[data-auth-ui="front"] .btn-primary:hover {
+  filter: brightness(1.05);
+}
+[data-auth-ui="front"] .btn-primary:active {
+  transform: translateY(1px);
+}
+[data-auth-ui="front"] .btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Helper + error text */
+[data-auth-ui="front"] .auth-note {
+  margin-top: 6px;
+  color: #9ca3af;
+  font-size: 12px;
+}
+[data-auth-ui="front"] .auth-error {
+  margin-top: 8px;
+  color: #ffb4b4;
+  font-size: 13px;
+}
+
+/* Small screens */
+@media (max-width: 480px) {
+  [data-auth-ui="front"] .auth-card {
+    padding: 24px 18px;
+  }
+  [data-auth-ui="front"] .auth-title {
+    font-size: 24px;
+  }
+}
+
+/* =================================================================
+   Chat-only bubble styling (matches your screenshot)
+   ================================================================= */
+
+/* Message list canvas background */
+[data-chat-ui="custom"] .pn-msg-list__scroller,
+[data-chat-ui="custom"] .pn-message-list__scroller {
+  background: #f5f6fa;
+}
+
+/* Space out rows a bit; align content nicely */
+[data-chat-ui="custom"] .pn-msg {
+  align-items: flex-start;
+  margin: 6px 12px;
+}
+
+/* Neutral bubble (others) */
+[data-chat-ui="custom"] .pn-msg__bubble {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 10px 12px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  max-width: 64ch;
+}
+
+/* My bubble (right) */
+[data-chat-ui="custom"] .pn-msg--own .pn-msg__bubble,
+[data-chat-ui="custom"] .pn-msg.pn-msg--right .pn-msg__bubble {
+  background: #4f46e5; /* indigo */
+  border-color: transparent;
+  color: #fff;
+}
+
+/* Author (name) above bubble */
+[data-chat-ui="custom"] .pn-msg__author {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f172a; /* slate-900 */
+  margin: 0 0 4px 4px;
+}
+[data-chat-ui="custom"] .pn-msg--own .pn-msg__author {
+  color: #e0e7ff; /* light indigo for my side */
+}
+
+/* Text inside bubble */
+[data-chat-ui="custom"] .pn-msg__text {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* Timestamp / meta line */
+[data-chat-ui="custom"] .pn-msg__meta {
+  font-size: 11px;
+  color: #94a3b8; /* slate-400/500 */
+  margin-top: 4px;
+}
+[data-chat-ui="custom"] .pn-msg--own .pn-msg__meta {
+  color: #e0e7ff;
+}
+
+/* Composer “pill” styling (keeps your card look) */
+[data-chat-ui="custom"] .pn-msg-input__wrapper {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 8px 12px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+[data-chat-ui="custom"] .pn-msg-input__textarea {
+  background: transparent;
+}
+[data-chat-ui="custom"] .pn-msg-input__send {
+  border-radius: 9999px;
+}

@@ -1,0 +1,197 @@
+/* src/vendor/rcc.css
+   Local theme for @pubnub/react-chat-components 0.33–0.34
+   No CDN required. */
+
+/* ---- Base & variables ---- */
+:root {
+  --pn-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji",
+    "Noto Color Emoji";
+
+  --pn-bg: #f5f6fa; /* chat background */
+  --pn-panel: #ffffff; /* cards/panels */
+  --pn-border: #e5e7eb;
+  --pn-text: #111827;
+  --pn-muted: #6b7280;
+
+  --pn-accent: #5661ff; /* send button / links */
+  --pn-accent-600: #4551ff;
+
+  --pn-radius-lg: 18px;
+  --pn-radius-md: 12px;
+  --pn-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 20px rgba(17, 24, 39, 0.06);
+
+  /* message colors */
+  --pn-msg-in: #ffffff;
+  --pn-msg-out: #eaf0ff;
+  --pn-msg-in-text: var(--pn-text);
+  --pn-msg-out-text: #111827;
+}
+
+/* Fill viewport so RCC can size itself properly */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* Your outer shell colors (from App.css classes) */
+.chat-shell {
+  background: var(--pn-bg);
+  color: var(--pn-text);
+}
+.sidebar-left,
+.chat-sidebar,
+.chat-input,
+.topbar {
+  background: var(--pn-panel);
+}
+
+/* ---------- Make the chat area behave like a chat ---------- */
+/* RCC containers (cover both pn- names and substring matches) */
+.pn-chat-root,
+.pn-chat,
+.pn-conversation,
+[class*="Chat_root"],
+[class*="pn-chat"] {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Message list should take all remaining height and scroll */
+.pn-message-list,
+[class*="MessageList"],
+[class*="msg-list"] {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 16px;
+  background: var(--pn-bg) !important;
+  overscroll-behavior: contain;
+}
+
+/* ---------- Bubbles ---------- */
+/* The bubble itself (catch both pn- and substring "bubble") */
+.pn-bubble,
+.pn-msg-bubble,
+[class*="bubble"],
+[class*="Bubble"] {
+  border-radius: var(--pn-radius-lg) !important;
+  box-shadow: var(--pn-shadow);
+  padding: 10px 12px !important;
+  line-height: 1.35;
+  font-family: var(--pn-font);
+  max-width: min(640px, 90%);
+  border: 1px solid var(--pn-border);
+  background: var(--pn-msg-in) !important;
+  color: var(--pn-msg-in-text) !important;
+}
+
+/* Sent by me (right) — most RCC builds add an "own" or "out" marker somewhere */
+.pn-message.own .pn-bubble,
+.pn-msg.own .pn-bubble,
+[class*="message"][class*="own"] [class*="bubble"],
+[class*="msg-"][class*="own"] [class*="bubble"],
+[class*="out"] [class*="bubble"] {
+  background: var(--pn-msg-out) !important;
+  color: var(--pn-msg-out-text) !important;
+  border-color: #dbe3ff !important;
+}
+
+/* Avatars (if RCC renders them) */
+.pn-avatar,
+[class*="Avatar"],
+[class*="avatar"] {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 999px !important;
+}
+
+/* Timestamps / author line */
+.pn-meta,
+.pn-time,
+.pn-author,
+[class*="timestamp"],
+[class*="time"],
+[class*="author"],
+[class*="sender"] {
+  color: var(--pn-muted) !important;
+  font-size: 12px !important;
+}
+
+/* ---------- Input bar ---------- */
+.pn-message-input,
+[class*="MessageInput"],
+[class*="msg-input"] {
+  background: var(--pn-panel) !important;
+  border: 1px solid var(--pn-border) !important;
+  border-radius: var(--pn-radius-lg) !important;
+  margin: 8px 12px !important;
+  padding: 6px !important;
+  box-shadow: var(--pn-shadow);
+  display: flex;
+  align-items: center;
+}
+
+/* Input text field */
+.pn-message-input textarea,
+.pn-message-input input[type="text"],
+[class*="MessageInput"] textarea,
+[class*="MessageInput"] input[type="text"],
+[class*="msg-input"] textarea,
+[class*="msg-input"] input[type="text"] {
+  font-family: var(--pn-font);
+  font-size: 14px;
+  background: transparent;
+  border: none !important;
+  outline: none;
+  resize: none;
+  width: 100%;
+}
+
+/* Send button (covers button or role=button with common labels) */
+.pn-message-input button,
+[class*="MessageInput"] button,
+[class*="msg-input"] button,
+[role="button"][aria-label*="Send"],
+button[aria-label*="Send"] {
+  background: var(--pn-accent) !important;
+  color: #fff !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 8px 14px !important;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pn-message-input button:hover,
+[class*="MessageInput"] button:hover,
+[class*="msg-input"] button:hover,
+[role="button"][aria-label*="Send"]:hover,
+button[aria-label*="Send"]:hover {
+  background: var(--pn-accent-600) !important;
+}
+
+/* Hide accessory icons you don’t use (optional) */
+/* 
+[class*="MessageInput"] [class*="attach"],
+[class*="MessageInput"] [class*="emoji"],
+[class*="MessageInput"] [class*="mic"] { display: none !important; } 
+*/
+
+/* ---------- Channel list & members ---------- */
+.pn-channel-list,
+[class*="ChannelList"] {
+  background: var(--pn-panel) !important;
+}
+.pn-channel-list li,
+.pn-member-list li,
+[class*="ChannelList"] li,
+[class*="MemberList"] li {
+  padding: 10px 12px !important;
+  border-bottom: 1px solid var(--pn-border);
+}
+[class*="ChannelList"] li:hover {
+  background: #f3f4f6;
+  cursor: pointer;
+}
