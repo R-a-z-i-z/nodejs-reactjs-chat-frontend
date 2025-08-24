@@ -1,1 +1,64 @@
 
+name: Deploy Frontend to GitHub Pages
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '**'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # Write .env.production from Actions Variables
+      - name: Create .env.production from repo variables
+        run: |
+          {
+            echo "VITE_API_BASE_URL=${{ vars.VITE_API_BASE_URL }}";
+            echo "VITE_PUBNUB_PUBLISH_KEY=${{ vars.VITE_PUBNUB_PUBLISH_KEY }}";
+            echo "VITE_PUBNUB_SUBSCRIBE_KEY=${{ vars.VITE_PUBNUB_SUBSCRIBE_KEY }}";
+          } > .env.production
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # SPA fallback so route refreshes work
+      - name: SPA 404 fallback
+        run: cp dist/index.html dist/404.html
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
