@@ -6,6 +6,7 @@ import React, {
   useState,
   useCallback,
 } from "react";
+import "./vendor/ChatsPage.css";
 import PubNub from "pubnub";
 import { PubNubProvider } from "pubnub-react";
 import { Chat, ChannelList } from "@pubnub/react-chat-components"; // no MessageList import
