@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { API_BASE_URL } from './config';
 
 // PubNub-safe UUID rules: no spaces, only [A-Za-z0-9._-], <= 64 chars
 const normalizeUsername = (s) =>
@@ -30,31 +31,29 @@ const AuthPage = ({ onAuth }) => {
 
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:3001/authenticate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        // Send the *sanitized* username so Objects calls won't 400
-        body: JSON.stringify({
-          username: cleaned, // becomes the UUID/id server-side
-          name: raw?.trim() || cleaned, // optional display name
-        }),
-      });
+  const res = await fetch(`${API_BASE_URL}/authenticate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    // Send the *sanitized* username so Objects calls won't 400
+    body: JSON.stringify({
+      username: cleaned, // becomes the UUID/id server-side
+      name: raw?.trim() || cleaned, // optional display name
+    }),
+  });
 
-      let data = null;
-      try {
-        data = await res.json();
-      } catch {
-        /* non-JSON */
-      }
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    /* non-JSON */
+  }
 
-      if (!res.ok || !data?.user) {
-        const msg =
-          data?.error ||
-          `Authentication failed (HTTP ${res.status}${
-            res.statusText ? ` ${res.statusText}` : ""
-          })`;
-        throw new Error(msg);
-      }
+  if (!res.ok || !data?.user) {
+    const msg =
+      data?.error ||
+      `Authentication failed (HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ''})`;
+    throw new Error(msg);
+  }
 
       // Prefer server-provided id; fall back to our cleaned value
       const pubnubUUID = data?.user?.id || cleaned;

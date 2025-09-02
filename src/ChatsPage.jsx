@@ -13,6 +13,18 @@ import { Chat, ChannelList } from "@pubnub/react-chat-components"; // no Message
 
 const DEFAULT_CHANNEL = "General";
 
+// Read PubNub keys from Vite env (set on Render Static Site)
+const PUB_KEY = import.meta.env.VITE_PUBNUB_PUBLISH_KEY;
+const SUB_KEY = import.meta.env.VITE_PUBNUB_SUBSCRIBE_KEY;
+
+if (!PUB_KEY || !SUB_KEY) {
+  // This helps you notice misconfigured env on local or Render
+  console.warn(
+    "Missing VITE_PUBNUB_PUBLISH_KEY or VITE_PUBNUB_SUBSCRIBE_KEY. " +
+      "Make sure they're set in your environment."
+  );
+}
+
 /* --------------------------------------------
    Helpers
 --------------------------------------------- */
@@ -167,10 +179,6 @@ function ManualMessageList({ pubnub, channel, myId, myName }) {
               </div>
               <div className="pn-msg__bubble">
                 <div className="pn-msg__text">{m.text}</div>
-                {/* Optional meta */}
-                {/* <div className="pn-msg__meta">
-                  {new Date(Number(m.tt) / 10000).toLocaleTimeString()}
-                </div> */}
               </div>
             </div>
           );
@@ -207,14 +215,13 @@ function MembersPanel({ pubnub, channel }) {
           .getChannelMembers({
             channel,
             limit: 100,
-            include: { uuidFields: true }, // best-effort (ignored by some SDK versions)
+            include: { uuidFields: true },
           })
           .catch(() => null);
 
         const raw = Array.isArray(res?.data) ? res.data : [];
         const base = raw
           .map((m) => {
-            // normalize different shapes
             const u =
               typeof m?.uuid === "string"
                 ? { id: m.uuid }
@@ -230,12 +237,10 @@ function MembersPanel({ pubnub, channel }) {
         if (cancelled) return;
 
         setIds(base.map((u) => u.id));
-        // seed names we already have
         setNames(
           new Map(base.filter((u) => u.name).map((u) => [u.id, u.name]))
         );
 
-        // resolve missing names one-by-one if supported
         const missing = base.filter((u) => !u.name).map((u) => u.id);
         if (missing.length && typeof objects.getUUIDMetadata === "function") {
           for (const uuid of missing) {
@@ -304,8 +309,8 @@ export default function ChatsPage({ user }) {
   const pubnub = useMemo(
     () =>
       new PubNub({
-        publishKey: "pub-c-eeba98ee-2c11-4399-b908-410fb018a813",
-        subscribeKey: "sub-c-caeb3094-2051-4c39-b87d-c5b0eeaa622b",
+        publishKey: PUB_KEY,
+        subscribeKey: SUB_KEY,
         uuid: user.pubnubUUID || user.id || user.name,
         logLevel: "warn",
       }),
@@ -367,7 +372,6 @@ export default function ChatsPage({ user }) {
     await ensureMembership(id);
   }
 
-  // publish plain strings (unchanged rule)
   const handleSend = useCallback(
     async (text) => {
       const trimmed = (text ?? "").trim();
@@ -375,7 +379,7 @@ export default function ChatsPage({ user }) {
       try {
         const res = await pubnub.publish({
           channel,
-          message: trimmed, // string payload
+          message: trimmed,
           storeInHistory: true,
         });
         console.log("[Publish] ok:", res);
