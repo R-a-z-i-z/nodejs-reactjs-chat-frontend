@@ -603,3 +603,43 @@
   li:nth-child(3n + 3)::before {
   background: linear-gradient(135deg, #06b6d4, #0ea5e9);
 }
+
+/* === THEME BINDINGS: Auth screen (no structural/behavior changes) === */
+.auth-shell[data-auth-ui="front"] {
+  background: var(--bg);
+  color: var(--text);
+}
+
+[data-auth-ui="front"] .auth-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-1);
+}
+
+[data-auth-ui="front"] .auth-label {
+  color: var(--muted);
+}
+
+[data-auth-ui="front"] .auth-input {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-md);
+}
+[data-auth-ui="front"] .auth-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.25);
+}
+
+[data-auth-ui="front"] .btn-primary {
+  background: var(--primary);
+  color: #111; /* readable on orange */
+  border-radius: var(--radius-md);
+}
+[data-auth-ui="front"] .btn-primary:hover {
+  background: var(--primary-600);
+}
+[data-auth-ui="front"] .btn-primary:active {
+  background: var(--primary-700);
+}

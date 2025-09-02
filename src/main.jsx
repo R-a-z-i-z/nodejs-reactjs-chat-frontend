@@ -1,8 +1,9 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "./styles/theme.css";
 
 // RCC base styles (your local copy)
-import "./vendor/rcc.css";
+import "./styles/rcc.css";
 
 // Your overrides — must come AFTER rcc.css
 import "./App.css";
