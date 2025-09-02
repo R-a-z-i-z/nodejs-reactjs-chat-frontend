@@ -65,7 +65,7 @@ const AuthPage = ({ onAuth }) => {
       console.error("Login error:", e);
       setErr(
         e?.message?.includes("fetch") || e?.message?.includes("NetworkError")
-          ? "Could not reach the server. Is the backend running on :3001?"
+          ? "Could not reach the server. It may be waking up — please try again in 10–20 seconds."
           : e?.message || "There was an error connecting to the server."
       );
       alert(
