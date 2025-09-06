@@ -135,6 +135,7 @@
 
 /* Author label — always visible above bubbles */
 [data-chat-ui="custom"] .pn-msg__author {
+  display: block !important; /* override any grouping rules */
   margin: 0 0 6px 4px;
   font-size: 12px;
   font-weight: 700;
