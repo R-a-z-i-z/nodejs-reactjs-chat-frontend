@@ -18,7 +18,6 @@ const PUB_KEY = import.meta.env.VITE_PUBNUB_PUBLISH_KEY;
 const SUB_KEY = import.meta.env.VITE_PUBNUB_SUBSCRIBE_KEY;
 
 if (!PUB_KEY || !SUB_KEY) {
-  // This helps you notice misconfigured env on local or Render
   console.warn(
     "Missing VITE_PUBNUB_PUBLISH_KEY or VITE_PUBNUB_SUBSCRIBE_KEY. " +
       "Make sure they're set in your environment."
@@ -164,6 +163,16 @@ function ManualMessageList({ pubnub, channel, myId, myName }) {
         {items.map((m) => {
           const own = m.publisher === myId;
           const cls = `pn-msg${own ? " pn-msg--own pn-msg--right" : ""}`;
+
+          // Always show a label above every bubble
+          // Default: show actual name for everyone (including me)
+          const displayName = own
+            ? myName || myId
+            : names.get(m.publisher) || m.publisher;
+
+          // Optional polish: use "You" for my own messages
+          // const displayName = own ? "You" : (names.get(m.publisher) || m.publisher);
+
           return (
             <div
               className={cls}
@@ -174,9 +183,7 @@ function ManualMessageList({ pubnub, channel, myId, myName }) {
                 margin: "6px 12px",
               }}
             >
-              <div className="pn-msg__author">
-                {names.get(m.publisher) || m.publisher}
-              </div>
+              <div className="pn-msg__author">{displayName}</div>
               <div className="pn-msg__bubble">
                 <div className="pn-msg__text">{m.text}</div>
               </div>
