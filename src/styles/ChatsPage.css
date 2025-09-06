@@ -133,7 +133,7 @@
   justify-content: flex-end;
 }
 
-/* Author label — visible above bubbles (Rule #2) */
+/* Author label — always visible above bubbles */
 [data-chat-ui="custom"] .pn-msg__author {
   margin: 0 0 6px 4px;
   font-size: 12px;
@@ -181,17 +181,6 @@
 }
 [data-chat-ui="custom"] .pn-msg--own .pn-msg__bubble::after {
   right: 10px;
-}
-
-/* Compact grouping (first in block shows author; follow-ups hide label) */
-[data-chat-ui="custom"] .pn-msg + .pn-msg:not(.pn-msg--own) .pn-msg__author,
-[data-chat-ui="custom"] .pn-msg + .pn-msg.pn-msg--own .pn-msg__author {
-  display: none;
-}
-[data-chat-ui="custom"] .pn-msg + .pn-msg:not(.pn-msg--own) .pn-msg__bubble,
-[data-chat-ui="custom"] .pn-msg + .pn-msg.pn-msg--own .pn-msg__bubble {
-  border-top-left-radius: 8px;
-  border-top-right-radius: 8px;
 }
 
 /* Composer */
