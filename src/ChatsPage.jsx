@@ -10,7 +10,7 @@ import "./styles/ChatsPage.css";
 import PubNub from "pubnub";
 import { PubNubProvider } from "pubnub-react";
 import { Chat, ChannelList } from "@pubnub/react-chat-components";
-import { API_BASE_URL } from "./config"; // ⬅️ NEW
+import { API_BASE_URL } from "./config"; // uses your backend base URL
 
 const DEFAULT_CHANNEL = "General";
 
@@ -435,15 +435,19 @@ export default function ChatsPage({ user }) {
     async (targetUUID, targetName) => {
       const id = dmIdFor(myId, targetUUID);
 
-      // 1) Ask backend to create the DM and add BOTH members (best effort)
+      // 1) Ask backend to add BOTH members to the DM (best effort)
       try {
-        await fetch(`${API_BASE_URL}/dm/start`, {
+        const r = await fetch(`${API_BASE_URL}/dm/join`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ a: myId, b: targetUUID }),
         });
+        if (!r.ok) {
+          const t = await r.text().catch(() => "");
+          throw new Error(`dm/join failed (${r.status}): ${t}`);
+        }
       } catch (e) {
-        console.warn("/dm/start failed (non-fatal):", e);
+        console.warn("/dm/join failed (non-fatal):", e);
       }
 
       // 2) Set metadata (nice name) — harmless if it already exists
@@ -472,6 +476,56 @@ export default function ChatsPage({ user }) {
     },
     [myId, objectsApi]
   );
+
+  // (Optional) Poll memberships so NEW DMs appear without a refresh
+  useEffect(() => {
+    let stop = false;
+
+    const tick = async () => {
+      try {
+        if (typeof objectsApi.getMemberships !== "function") return;
+
+        const res = await objectsApi.getMemberships({
+          uuid: myId,
+          limit: 100,
+          include: { channelFields: true },
+        });
+        const raw = Array.isArray(res?.data) ? res.data : [];
+        const dmIds = raw
+          .map((m) => m?.channel?.id || m?.id)
+          .filter((id) => typeof id === "string" && id.startsWith("dm:"));
+
+        const toEntry = async (id) => {
+          const ids = id.replace(/^dm:/, "").split("__");
+          const other = ids[0] === myId ? ids[1] : ids[0];
+          let label = other;
+          try {
+            if (typeof objectsApi.getUUIDMetadata === "function") {
+              const r = await objectsApi.getUUIDMetadata({ uuid: other });
+              label = r?.data?.name || other;
+            }
+          } catch {}
+          return { id, name: `@ ${label}` };
+        };
+
+        const dmEntries = await Promise.all(dmIds.map(toEntry));
+        if (!stop) {
+          setChannels((prev) => {
+            const map = new Map(prev.map((c) => [c.id, c]));
+            dmEntries.forEach((c) => map.set(c.id, c));
+            return Array.from(map.values());
+          });
+        }
+      } catch {}
+    };
+
+    const id = setInterval(tick, 15000); // every 15s
+    tick();
+    return () => {
+      stop = true;
+      clearInterval(id);
+    };
+  }, [objectsApi, myId]);
 
   // Publishing works for both General & DM
   const handleSend = useCallback(
