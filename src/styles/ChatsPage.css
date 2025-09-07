@@ -281,10 +281,15 @@
   border: 1px solid var(--border) !important;
   border-radius: 14px;
   background: var(--panel-2);
+  /* NEW: make members clickable for DMs */
+  cursor: pointer;
 }
 [data-chat-ui="custom"] .member-name {
   font-weight: 700;
   color: var(--text);
+}
+[data-chat-ui="custom"] .member-item[title="This is you"] {
+  cursor: default; /* don't show hand cursor on yourself */
 }
 
 [data-chat-ui="custom"] .member-item::before {
